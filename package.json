@@ -1,0 +1,13 @@
+{
+  "name": "tributacao-ncm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API de classificação tributária (IBS/CBS) por NCM: lista de exceções + portal SVRS",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "vercel-dev": "vercel dev",
+    "deploy": "vercel --prod"
+  }
+}
