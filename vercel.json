@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "regions": ["gru1"],
   "rewrites": [
     { "source": "/webhook/tributacao-ncm", "destination": "/api/tributacao-ncm" }

@@ -61,7 +61,9 @@ Prefira uma região no Brasil (ou próxima), para reduzir a latência das consul
 ### Vercel
 
 O handler em `api/tributacao-ncm.js` já está no formato de função serverless da Vercel, e o `vercel.json`
-cuida da região e da rota `/webhook/...` (nesse caso o `server.js` não é usado).
+cuida da região e da rota `/webhook/...` (nesse caso o `server.js` não é usado). O `"framework": null` no
+`vercel.json` força o preset "Other"; sem ele a Vercel trata o projeto como servidor Node, procura o
+`server.js` (que o `.vercelignore` exclui) e o build falha com "No entrypoint found".
 
 ```bash
 npm i -g vercel
