@@ -1,6 +1,7 @@
-# API Tributação por NCM (Vercel)
+# API Tributação por NCM
 
-Versão em Vercel do fluxo n8n `tributacao-ncm`, com as mesmas regras:
+API HTTP que devolve a classificação tributária (IBS/CBS) de uma NCM. É a versão em código do fluxo n8n
+`tributacao-ncm`, com as mesmas regras:
 
 1. Valida a NCM (8 dígitos).
 2. Procura na **lista de exceções** (`lib/excecoes.js`): imunes (410) e alíquota zero (200) da planilha
@@ -9,53 +10,74 @@ Versão em Vercel do fluxo n8n `tributacao-ncm`, com as mesmas regras:
    esteja em `TRATAR_COMO_REGRA_GERAL`, `FORA_DA_LISTA` ou `SO_PELA_LISTA` (`lib/portal.js`).
    Se não sobrar nenhuma, responde a regra geral (CST 000 / cClassTrib 000001).
 
+Roda em qualquer ambiente com Node 18+ e não tem dependências para instalar: servidor próprio, VM, container,
+Render, Railway, Fly.io, Vercel etc.
+
 ## Estrutura
 
 ```
-api/tributacao-ncm.js   -> endpoint (equivale ao Webhook + IF + Respond do n8n)
+api/tributacao-ncm.js   -> handler da rota (equivale ao Webhook + IF + Respond do n8n)
 lib/excecoes.js         -> nó "Consulta Lista de Exceções" (lista EXCECOES + busca)
 lib/portal.js           -> nós "Consulta Portal" + "Filtra Diferenciado" (listas de configuração + parser)
-vercel.json             -> região São Paulo (gru1) e rewrite /webhook/tributacao-ncm
+server.js               -> servidor HTTP em Node puro (usado no desenvolvimento e em hospedagens Node comuns)
+vercel.json             -> config só para a Vercel: região São Paulo (gru1) e rewrite /webhook/tributacao-ncm
 ```
 
-Para mudar regras, edite só as listas no topo de `lib/excecoes.js` e `lib/portal.js` e faça um novo deploy.
+Para mudar regras, edite só as listas no topo de `lib/excecoes.js` e `lib/portal.js` e publique de novo.
 
-## Testar localmente
-
-Precisa de Node 18+ e não tem dependências para instalar:
+## Rodar
 
 ```bash
-npm run dev     # sobe em http://localhost:3000 e reinicia sozinho ao salvar arquivos
+npm run dev     # desenvolvimento: reinicia sozinho ao salvar arquivos
+npm start       # produção
 ```
+
+Sobe em `http://localhost:3000`. Para usar outra porta, defina a variável `PORT`
+(`PORT=4000 npm start`; no PowerShell: `$env:PORT=4000; npm start`).
 
 ```
 http://localhost:3000/api/tributacao-ncm?ncm=22021000
 http://localhost:3000/webhook/tributacao-ncm?ncm=49011000
 ```
 
-Para usar outra porta: `PORT=4000 npm run dev` (no PowerShell: `$env:PORT=4000; npm run dev`).
-O `server.js` só serve para testes locais; a Vercel não usa esse arquivo.
-Se preferir o ambiente idêntico ao da Vercel, use `npm run vercel-dev` (precisa da CLI `vercel` e de login).
-
 ## Deploy
 
-Pela CLI:
+### Qualquer hospedagem Node (VM, Render, Railway, Fly.io, Docker...)
+
+Não há etapa de build. Basta copiar o projeto e executar `npm start` (ou `node server.js`), passando a porta
+em `PORT` se a plataforma exigir. Exemplo de `Dockerfile`:
+
+```dockerfile
+FROM node:20-alpine
+WORKDIR /app
+COPY . .
+ENV PORT=3000
+EXPOSE 3000
+CMD ["node", "server.js"]
+```
+
+Prefira uma região no Brasil (ou próxima), para reduzir a latência das consultas ao portal da SVRS.
+
+### Vercel
+
+O handler em `api/tributacao-ncm.js` já está no formato de função serverless da Vercel, e o `vercel.json`
+cuida da região e da rota `/webhook/...` (nesse caso o `server.js` não é usado).
 
 ```bash
 npm i -g vercel
 vercel          # primeiro deploy (cria o projeto)
-vercel --prod   # produção
+vercel --prod   # produção (ou: npm run deploy)
 ```
 
-Ou suba a pasta para um repositório no GitHub e importe em vercel.com/new (sem configuração extra:
-Framework Preset "Other", sem build command).
+Também dá para importar o repositório em vercel.com/new (Framework Preset "Other", sem build command).
+Para simular o ambiente da Vercel localmente: `npm run vercel-dev` (precisa da CLI e de login).
 
 ## Uso
 
 ```
-GET https://SEU-PROJETO.vercel.app/api/tributacao-ncm?ncm=22021000
-GET https://SEU-PROJETO.vercel.app/api/tributacao-ncm?ncm=2202.10.00&dfeTypes=NFCE
-GET https://SEU-PROJETO.vercel.app/webhook/tributacao-ncm?ncm=22021000   (mesmo caminho do n8n)
+GET https://SEU-HOST/api/tributacao-ncm?ncm=22021000
+GET https://SEU-HOST/api/tributacao-ncm?ncm=2202.10.00&dfeTypes=NFCE
+GET https://SEU-HOST/webhook/tributacao-ncm?ncm=22021000   (mesmo caminho do n8n)
 ```
 
 | Parâmetro  | Obrigatório | Padrão | Observação                               |
