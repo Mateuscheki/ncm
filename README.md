@@ -1,5 +1,7 @@
 # API Tributação por NCM
 
+Rota online: ```https://ncm-mu.vercel.app/api/tributacao-ncm?ncm=2202.10.00```
+
 API HTTP que devolve a classificação tributária (IBS/CBS) de uma NCM. É a versão em código do fluxo n8n
 `tributacao-ncm`, com as mesmas regras:
 
